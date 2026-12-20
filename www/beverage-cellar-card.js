@@ -52,7 +52,7 @@ class BeverageCellarCard extends HTMLElement {
         service: "search_items",
         service_data: {
           config_entry_id: this._config.config_entry_id,
-          query: this._query,
+          query: "",
         },
         return_response: true,
       });
@@ -87,6 +87,9 @@ class BeverageCellarCard extends HTMLElement {
       1, ...items.filter((item) => item.shelf === shelf).map((item) => item.slot)
     );
     const occupied = items.length;
+    const matches = items.filter((item) => !this._query ||
+      item.name.toLocaleLowerCase().includes(this._query.toLocaleLowerCase()) ||
+      (item.notes || "").toLocaleLowerCase().includes(this._query.toLocaleLowerCase()));
     const total = this._totalCapacity || capacities.reduce((sum, value) => sum + value, 0) || items.length;
     const shelves = Array.from({ length: shelfCount }, (_, index) => {
       const shelf = index + 1;
@@ -94,8 +97,9 @@ class BeverageCellarCard extends HTMLElement {
       const positions = Array.from({ length: capacity }, (_, slotIndex) => {
         const slot = slotIndex + 1;
         const item = items.find((entry) => entry.shelf === shelf && entry.slot === slot);
+        const matched = item && matches.some((entry) => entry.id === item.id);
         return `
-          <button class="slot ${item ? "filled" : "empty"}" data-shelf="${shelf}" data-slot="${slot}"
+          <button class="slot ${item ? "filled" : "empty"} ${matched && this._query ? "matched" : ""}" data-shelf="${shelf}" data-slot="${slot}"
             title="${item ? this._escape(item.name) : "Empty position"}" aria-label="${item ? this._escape(item.name) : "Empty position"}, shelf ${shelf}, slot ${slot}">
             <span class="slot-cap"></span>
             <span class="slot-body">${item ? this._escape(item.name) : "+"}</span>
@@ -130,6 +134,7 @@ class BeverageCellarCard extends HTMLElement {
         .slots{display:grid;grid-template-columns:repeat(var(--slot-count),minmax(0,1fr));gap:4px;align-items:end}
         .slot{min-width:0;min-height:63px;border:0;border-radius:5px 5px 3px 3px;padding:4px 2px 3px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;cursor:pointer;position:relative;color:#e9dfd1;background:transparent}
         .slot:hover{background:#ffffff18}
+        .slot.matched .slot-body{outline:2px solid var(--primary-color);outline-offset:2px;box-shadow:0 0 0 4px color-mix(in srgb,var(--primary-color) 20%,transparent)}
         .slot-cap{width:7px;height:7px;border-radius:2px 2px 0 0;background:#b9a17c;opacity:.8}
         .slot-body{width:min(100%,26px);height:34px;border-radius:5px 5px 4px 4px;background:linear-gradient(90deg,#263f39,#547b69 45%,#29473d);border:1px solid #8da99a88;display:flex;align-items:center;justify-content:center;padding:2px;font-size:8px;line-height:1.05;text-align:center;overflow:hidden;overflow-wrap:anywhere;box-shadow:inset 3px 0 3px #ffffff18}
         .slot.empty .slot-body{height:28px;background:#ffffff0b;border:1px dashed #d8c4a277;color:#d8c4a2;font-size:15px}
@@ -157,11 +162,11 @@ class BeverageCellarCard extends HTMLElement {
             <form class="search"><input type="search" placeholder="Find an item…" value="${this._escape(this._query)}" aria-label="Search inventory"><button type="submit">Find</button></form>
             ${this._loading ? '<div class="message">Loading inventory…</div>' : ""}
             ${this._error ? `<div class="message error">${this._escape(this._error)}</div>` : ""}
-            <div class="results">${items.length ? items.map((item) => `
+            <div class="results">${matches.length ? matches.map((item) => `
               <button class="result" data-item-id="${this._escape(item.id)}">
                 <strong>${this._escape(item.name)}</strong>
                 <small>Shelf ${item.shelf} · Position ${item.slot}${this._config.show_notes && item.notes ? " · " + this._escape(item.notes) : ""}</small>
-              </button>`).join("") : '<div class="empty-state">No items found. Add items using the Beverage Cellar services.</div>'}</div>
+              </button>`).join("") : '<div class="empty-state">No matching items. Clear the search to see the full inventory.</div>'}</div>
           </div>
         </div>
         <div class="footer"><span>Tap an occupied position to inspect it.</span><span>${Math.max(0, total - occupied)} positions free</span></div>
