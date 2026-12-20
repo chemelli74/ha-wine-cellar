@@ -1,0 +1,25 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configura un mobile per bevande",
+        "description": "Imposta la struttura del mobile. Inserisci le capacità dei ripiani separate da virgole, dall'alto verso il basso.",
+        "data": {
+          "cabinet_name": "Nome del mobile",
+          "shelf_count": "Numero di ripiani",
+          "total_capacity": "Capacità totale",
+          "shelf_capacities": "Capacità di ciascun ripiano"
+        }
+      }
+    },
+    "error": {
+      "invalid_shelf_capacities": "Inserisci capacità positive separate da virgole.",
+      "shelf_count_mismatch": "Il numero di capacità deve corrispondere al numero di ripiani.",
+      "capacity_mismatch": "La somma delle capacità dei ripiani deve corrispondere alla capacità totale."
+    },
+    "abort": {
+      "already_configured": "Questo mobile è già configurato.",
+      "not_supported": "Le opzioni non sono disponibili in questa versione."
+    }
+  }
+}
