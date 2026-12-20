@@ -31,6 +31,10 @@ class BeverageStore:
         """Persist the inventory."""
         await self._store.async_save({"items": self.items})
 
+    async def async_snapshot(self) -> dict[str, Any]:
+        """Return the current cabinet snapshot for the coordinator."""
+        return self.snapshot()
+
     def snapshot(self) -> dict[str, Any]:
         """Return a detached view of the cabinet."""
         return {
@@ -86,6 +90,8 @@ class BeverageStore:
 
     async def async_remove_item(self, item_id: str) -> None:
         """Remove an item from the inventory."""
+        if not any(item["id"] == item_id for item in self.items):
+            raise ValueError("item_not_found")
         self.items = [item for item in self.items if item["id"] != item_id]
         await self.async_save()
 
