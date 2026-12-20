@@ -8,14 +8,12 @@ from typing import Any
 import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_NAME
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .const import (
-    CONF_CABINET_NAME,
     CONF_SHELF_CAPACITIES,
     DOMAIN,
     PLATFORMS,
@@ -41,6 +39,7 @@ def _get_runtime(hass: HomeAssistant, entry_id: str) -> dict[str, Any]:
 
 async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
     """Register inventory services."""
+    entry_schema = {vol.Required("config_entry_id"): cv.string}
 
     async def handle_add_item(call: ServiceCall) -> None:
         runtime = _get_runtime(hass, call.data["config_entry_id"])
@@ -53,9 +52,7 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
             )
         except ValueError as err:
             raise HomeAssistantError(str(err)) from err
-        runtime["coordinator"].async_set_updated_data(
-            runtime["store"].snapshot()
-        )
+        runtime["coordinator"].async_set_updated_data(runtime["store"].snapshot())
 
     async def handle_move_item(call: ServiceCall) -> None:
         runtime = _get_runtime(hass, call.data["config_entry_id"])
@@ -65,31 +62,27 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
             )
         except ValueError as err:
             raise HomeAssistantError(str(err)) from err
-        runtime["coordinator"].async_set_updated_data(
-            runtime["store"].snapshot()
-        )
+        runtime["coordinator"].async_set_updated_data(runtime["store"].snapshot())
 
     async def handle_remove_item(call: ServiceCall) -> None:
         runtime = _get_runtime(hass, call.data["config_entry_id"])
-        await runtime["store"].async_remove_item(call.data["item_id"])
-        runtime["coordinator"].async_set_updated_data(
-            runtime["store"].snapshot()
-        )
+        try:
+            await runtime["store"].async_remove_item(call.data["item_id"])
+        except ValueError as err:
+            raise HomeAssistantError(str(err)) from err
+        runtime["coordinator"].async_set_updated_data(runtime["store"].snapshot())
 
     async def handle_search_items(call: ServiceCall) -> dict[str, Any]:
         runtime = _get_runtime(hass, call.data["config_entry_id"])
-        return {
-            "items": runtime["store"].search(call.data.get("query", "")),
-        }
+        return {"items": runtime["store"].search(call.data.get("query", ""))}
 
-    entry_schema = vol.Required("config_entry_id"): cv.string
     hass.services.async_register(
         DOMAIN,
         SERVICE_ADD_ITEM,
         handle_add_item,
         schema=vol.Schema(
             {
-                entry_schema,
+                **entry_schema,
                 vol.Required("name"): cv.string,
                 vol.Required("shelf"): vol.All(vol.Coerce(int), vol.Range(min=1)),
                 vol.Required("slot"): vol.All(vol.Coerce(int), vol.Range(min=1)),
@@ -103,7 +96,7 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
         handle_move_item,
         schema=vol.Schema(
             {
-                entry_schema,
+                **entry_schema,
                 vol.Required("item_id"): cv.string,
                 vol.Required("shelf"): vol.All(vol.Coerce(int), vol.Range(min=1)),
                 vol.Required("slot"): vol.All(vol.Coerce(int), vol.Range(min=1)),
@@ -115,10 +108,7 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
         SERVICE_REMOVE_ITEM,
         handle_remove_item,
         schema=vol.Schema(
-            {
-                entry_schema,
-                vol.Required("item_id"): cv.string,
-            }
+            {**entry_schema, vol.Required("item_id"): cv.string}
         ),
     )
     hass.services.async_register(
@@ -126,10 +116,7 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
         SERVICE_SEARCH_ITEMS,
         handle_search_items,
         schema=vol.Schema(
-            {
-                entry_schema,
-                vol.Optional("query", default=""): cv.string,
-            }
+            {**entry_schema, vol.Optional("query", default=""): cv.string}
         ),
         supports_response=SupportsResponse.ONLY,
     )
@@ -149,7 +136,7 @@ async def async_setup_entry(
         hass,
         _LOGGER,
         name=f"{DOMAIN}_{entry.entry_id}",
-        update_method=lambda: _async_get_snapshot(store),
+        update_method=store.async_snapshot,
     )
     await coordinator.async_refresh()
 
@@ -159,11 +146,6 @@ async def async_setup_entry(
     }
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
-
-
-async def _async_get_snapshot(store: BeverageStore) -> dict[str, Any]:
-    """Return the current inventory snapshot."""
-    return store.snapshot()
 
 
 async def async_unload_entry(
