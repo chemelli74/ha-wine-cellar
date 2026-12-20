@@ -1,0 +1,97 @@
+add_item:
+  name: Add item
+  description: Add a non-alcoholic beverage to an empty cabinet position.
+  fields:
+    config_entry_id:
+      name: Cabinet
+      required: true
+      selector:
+        config_entry:
+          integration: beverage_cellar
+    name:
+      name: Item name
+      required: true
+      selector:
+        text:
+    shelf:
+      name: Shelf
+      required: true
+      selector:
+        number:
+          min: 1
+          mode: box
+    slot:
+      name: Slot
+      required: true
+      selector:
+        number:
+          min: 1
+          mode: box
+    notes:
+      name: Notes
+      required: false
+      selector:
+        text:
+          multiline: true
+
+move_item:
+  name: Move item
+  description: Move an inventory item to another empty position.
+  fields:
+    config_entry_id:
+      name: Cabinet
+      required: true
+      selector:
+        config_entry:
+          integration: beverage_cellar
+    item_id:
+      name: Item ID
+      required: true
+      selector:
+        text:
+    shelf:
+      name: Shelf
+      required: true
+      selector:
+        number:
+          min: 1
+          mode: box
+    slot:
+      name: Slot
+      required: true
+      selector:
+        number:
+          min: 1
+          mode: box
+
+remove_item:
+  name: Remove item
+  description: Remove an item from the cabinet inventory.
+  fields:
+    config_entry_id:
+      name: Cabinet
+      required: true
+      selector:
+        config_entry:
+          integration: beverage_cellar
+    item_id:
+      name: Item ID
+      required: true
+      selector:
+        text:
+
+search_items:
+  name: Search items
+  description: Search the cabinet inventory by item name or notes.
+  fields:
+    config_entry_id:
+      name: Cabinet
+      required: true
+      selector:
+        config_entry:
+          integration: beverage_cellar
+    query:
+      name: Search query
+      required: false
+      selector:
+        text:
