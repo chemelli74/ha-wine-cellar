@@ -7,6 +7,8 @@ class BeverageCellarCard extends HTMLElement {
     super();
     this.attachShadow({ mode: "open" });
     this._items = [];
+    this._capacities = [];
+    this._totalCapacity = 0;
     this._query = "";
     this._loading = false;
     this._error = "";
@@ -54,7 +56,10 @@ class BeverageCellarCard extends HTMLElement {
         },
         return_response: true,
       });
-      this._items = result?.response?.items || result?.items || [];
+      const payload = result?.response || result;
+      this._items = payload?.items || [];
+      this._capacities = payload?.shelf_capacities || [];
+      this._totalCapacity = payload?.total_capacity || this._capacities.reduce((sum, value) => sum + value, 0);
     } catch (err) {
       this._error = err?.message || "Unable to load the inventory.";
     } finally {
@@ -76,14 +81,13 @@ class BeverageCellarCard extends HTMLElement {
     );
     const shelfNumbers = [...new Set(items.map((item) => item.shelf))];
     const maxShelf = Math.max(1, ...shelfNumbers);
-    const capacities = this._items.shelf_capacities || [];
+    const capacities = this._capacities || [];
     const shelfCount = Math.max(capacities.length, maxShelf, 1);
     const capacityFor = (shelf) => capacities[shelf - 1] || Math.max(
       1, ...items.filter((item) => item.shelf === shelf).map((item) => item.slot)
     );
     const occupied = items.length;
-    const total = capacities.reduce((sum, value) => sum + value, 0) ||
-      items.length;
+    const total = this._totalCapacity || capacities.reduce((sum, value) => sum + value, 0) || items.length;
     const shelves = Array.from({ length: shelfCount }, (_, index) => {
       const shelf = index + 1;
       const capacity = capacityFor(shelf);
