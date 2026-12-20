@@ -1,0 +1,25 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configure a beverage cabinet",
+        "description": "Set the cabinet geometry. Shelf capacities are entered as comma-separated values, from top to bottom.",
+        "data": {
+          "cabinet_name": "Cabinet name",
+          "shelf_count": "Number of shelves",
+          "total_capacity": "Total capacity",
+          "shelf_capacities": "Capacity of each shelf"
+        }
+      }
+    },
+    "error": {
+      "invalid_shelf_capacities": "Enter positive shelf capacities, separated by commas.",
+      "shelf_count_mismatch": "The number of capacities must match the number of shelves.",
+      "capacity_mismatch": "The sum of shelf capacities must equal the total capacity."
+    },
+    "abort": {
+      "already_configured": "This cabinet is already configured.",
+      "not_supported": "Options are not available in this release."
+    }
+  }
+}
