@@ -74,7 +74,11 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
 
     async def handle_search_items(call: ServiceCall) -> dict[str, Any]:
         runtime = _get_runtime(hass, call.data["config_entry_id"])
-        return {"items": runtime["store"].search(call.data.get("query", ""))}
+        return {
+            "items": runtime["store"].search(call.data.get("query", "")),
+            "shelf_capacities": list(runtime["store"].shelf_capacities),
+            "total_capacity": sum(runtime["store"].shelf_capacities),
+        }
 
     hass.services.async_register(
         DOMAIN,
