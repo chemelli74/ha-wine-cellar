@@ -1,0 +1,13 @@
+{
+  "name": "beverage-cellar-card",
+  "private": true,
+  "description": "Lovelace card of the Beverage Cellar integration",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "~7.1.2"
+  }
+}
