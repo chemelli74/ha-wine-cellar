@@ -1,0 +1,34 @@
+[project]
+name = "ha-beverage-cellar"
+version = "0.2.0"
+description = "Home Assistant custom integration and Lovelace card for a non-alcoholic beverage cabinet"
+requires-python = ">=3.14"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 88
+
+[tool.ruff.lint]
+select = ["A", "ASYNC", "B", "C4", "D", "E", "F", "FLY", "G", "I", "LOG", "N", "PERF", "PGH", "PIE", "PL", "PT", "RET", "RSE", "RUF", "SIM", "SLF", "T20", "TRY", "UP", "W"]
+ignore = ["D202", "D203", "D213", "PLR0913", "PLR2004", "TRY003"]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
+known-first-party = ["custom_components.beverage_cellar"]
+known-third-party = ["homeassistant"]
+combine-as-imports = true
+split-on-trailing-comma = false
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["D", "PLR2004", "SLF001"]
+
+[tool.mypy]
+python_version = "3.14"
+strict = true
+implicit_reexport = true
+ignore_missing_imports = true
