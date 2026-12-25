@@ -3,8 +3,11 @@
   "name": "Beverage Cellar",
   "codeowners": ["@chemelli74"],
   "config_flow": true,
+  "dependencies": ["frontend", "http", "websocket_api"],
   "documentation": "https://github.com/chemelli74/ha-wine-cellar",
-  "iot_class": "local_push",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/chemelli74/ha-wine-cellar/issues",
   "requirements": [],
-  "version": "0.1.0"
+  "version": "0.2.0"
 }

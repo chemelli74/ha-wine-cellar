@@ -1,0 +1,29 @@
+{
+  "entity": {
+    "sensor": {
+      "stored_items": {
+        "default": "mdi:bottle-soda-outline"
+      },
+      "available_positions": {
+        "default": "mdi:archive-check-outline"
+      }
+    }
+  },
+  "services": {
+    "add_item": {
+      "service": "mdi:bottle-soda-outline"
+    },
+    "update_item": {
+      "service": "mdi:pencil"
+    },
+    "move_item": {
+      "service": "mdi:swap-horizontal"
+    },
+    "remove_item": {
+      "service": "mdi:delete"
+    },
+    "search_items": {
+      "service": "mdi:magnify"
+    }
+  }
+}

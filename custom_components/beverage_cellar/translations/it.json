@@ -3,23 +3,194 @@
     "step": {
       "user": {
         "title": "Configura un mobile per bevande",
-        "description": "Imposta la struttura del mobile. Inserisci le capacità dei ripiani separate da virgole, dall'alto verso il basso.",
+        "description": "Descrivi la struttura del mobile: i ripiani e quante posizioni ha ciascuno.",
         "data": {
           "cabinet_name": "Nome del mobile",
           "shelf_count": "Numero di ripiani",
           "total_capacity": "Capacità totale",
           "shelf_capacities": "Capacità di ciascun ripiano"
+        },
+        "data_description": {
+          "cabinet_name": "Usato come nome del dispositivo e nella scheda.",
+          "shelf_count": "Quanti ripiani ha il mobile.",
+          "total_capacity": "Numero di posizioni dell'intero mobile. Deve essere uguale alla somma delle capacità dei ripiani.",
+          "shelf_capacities": "Posizioni di ogni ripiano, separate da virgole, dal ripiano più alto verso il basso. Esempio: 8, 8, 6."
         }
       }
     },
     "error": {
-      "invalid_shelf_capacities": "Inserisci capacità positive separate da virgole.",
+      "invalid_name": "Inserisci un nome che contenga almeno una lettera o una cifra.",
+      "invalid_shelf_capacities": "Inserisci numeri interi tra 1 e 500, separati da virgole.",
       "shelf_count_mismatch": "Il numero di capacità deve corrispondere al numero di ripiani.",
       "capacity_mismatch": "La somma delle capacità dei ripiani deve corrispondere alla capacità totale."
     },
     "abort": {
-      "already_configured": "Questo mobile è già configurato.",
-      "not_supported": "Le opzioni non sono disponibili in questa versione."
+      "already_configured": "Questo mobile è già configurato."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Modifica il mobile",
+        "description": "Gli oggetti mantengono ripiano e posizione. Una modifica che lascia un oggetto senza posizione viene rifiutata.",
+        "data": {
+          "cabinet_name": "Nome del mobile",
+          "shelf_count": "Numero di ripiani",
+          "total_capacity": "Capacità totale",
+          "shelf_capacities": "Capacità di ciascun ripiano"
+        },
+        "data_description": {
+          "cabinet_name": "Usato come nome del dispositivo e nella scheda.",
+          "shelf_count": "Quanti ripiani ha il mobile.",
+          "total_capacity": "Numero di posizioni dell'intero mobile. Deve essere uguale alla somma delle capacità dei ripiani.",
+          "shelf_capacities": "Posizioni di ogni ripiano, separate da virgole, dal ripiano più alto verso il basso. Esempio: 8, 8, 6."
+        }
+      }
+    },
+    "error": {
+      "invalid_name": "Inserisci un nome che contenga almeno una lettera o una cifra.",
+      "invalid_shelf_capacities": "Inserisci numeri interi tra 1 e 500, separati da virgole.",
+      "shelf_count_mismatch": "Il numero di capacità deve corrispondere al numero di ripiani.",
+      "capacity_mismatch": "La somma delle capacità dei ripiani deve corrispondere alla capacità totale.",
+      "name_in_use": "Un altro mobile usa già questo nome.",
+      "items_outside_geometry": "Questi oggetti non avrebbero una posizione nella nuova disposizione. Spostali o rimuovili prima: {items}"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "stored_items": {
+        "name": "Oggetti presenti"
+      },
+      "available_positions": {
+        "name": "Posizioni libere"
+      }
+    }
+  },
+  "exceptions": {
+    "cabinet_not_found": {
+      "message": "Nessun mobile per bevande con ID voce di configurazione {entry_id}."
+    },
+    "cabinet_not_loaded": {
+      "message": "Il mobile {name} non è caricato."
+    },
+    "invalid_shelf": {
+      "message": "Il ripiano {shelf} non esiste; il mobile ha {shelf_count} ripiani."
+    },
+    "invalid_slot": {
+      "message": "La posizione {slot} non esiste sul ripiano {shelf}, che ha {capacity} posizioni."
+    },
+    "position_occupied": {
+      "message": "Il ripiano {shelf}, posizione {slot} contiene già {name}."
+    },
+    "item_not_found": {
+      "message": "Nessun oggetto con ID {item_id}."
+    },
+    "empty_name": {
+      "message": "Il nome dell'oggetto non può essere vuoto."
+    }
+  },
+  "services": {
+    "add_item": {
+      "name": "Aggiungi oggetto",
+      "description": "Mette una bevanda analcolica in una posizione libera del mobile.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Mobile",
+          "description": "Il mobile per bevande da usare."
+        },
+        "name": {
+          "name": "Nome",
+          "description": "Nome della bevanda."
+        },
+        "shelf": {
+          "name": "Ripiano",
+          "description": "Numero del ripiano, contato dall'alto, a partire da 1."
+        },
+        "slot": {
+          "name": "Posizione",
+          "description": "Posizione sul ripiano, contata da sinistra, a partire da 1."
+        },
+        "notes": {
+          "name": "Note",
+          "description": "Note libere, ad esempio la data di scadenza."
+        }
+      }
+    },
+    "update_item": {
+      "name": "Modifica oggetto",
+      "description": "Modifica il nome o le note di un oggetto.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Mobile",
+          "description": "Il mobile per bevande da usare."
+        },
+        "item_id": {
+          "name": "ID oggetto",
+          "description": "ID dell'oggetto, come restituito dall'azione di ricerca."
+        },
+        "name": {
+          "name": "Nome",
+          "description": "Nome della bevanda."
+        },
+        "notes": {
+          "name": "Note",
+          "description": "Note libere, ad esempio la data di scadenza."
+        }
+      }
+    },
+    "move_item": {
+      "name": "Sposta oggetto",
+      "description": "Sposta un oggetto in un'altra posizione.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Mobile",
+          "description": "Il mobile per bevande da usare."
+        },
+        "item_id": {
+          "name": "ID oggetto",
+          "description": "ID dell'oggetto, come restituito dall'azione di ricerca."
+        },
+        "shelf": {
+          "name": "Ripiano",
+          "description": "Numero del ripiano, contato dall'alto, a partire da 1."
+        },
+        "slot": {
+          "name": "Posizione",
+          "description": "Posizione sul ripiano, contata da sinistra, a partire da 1."
+        },
+        "swap": {
+          "name": "Scambia",
+          "description": "Se la posizione di destinazione è occupata, sposta quell'oggetto nella vecchia posizione dell'oggetto spostato."
+        }
+      }
+    },
+    "remove_item": {
+      "name": "Rimuovi oggetto",
+      "description": "Rimuove un oggetto dal mobile.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Mobile",
+          "description": "Il mobile per bevande da usare."
+        },
+        "item_id": {
+          "name": "ID oggetto",
+          "description": "ID dell'oggetto, come restituito dall'azione di ricerca."
+        }
+      }
+    },
+    "search_items": {
+      "name": "Cerca oggetti",
+      "description": "Trova gli oggetti per nome o note e ne restituisce la posizione.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Mobile",
+          "description": "Il mobile per bevande da usare."
+        },
+        "query": {
+          "name": "Testo da cercare",
+          "description": "Testo da cercare nei nomi e nelle note. Lascia vuoto per elencare tutto."
+        }
+      }
     }
   }
 }

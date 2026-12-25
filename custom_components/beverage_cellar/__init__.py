@@ -1,129 +1,58 @@
 """Beverage Cellar integration."""
 
-from __future__ import annotations
+from pathlib import Path
 
-import logging
-from typing import Any
-
-import voluptuous as vol
-
+from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_validation as cv
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+from homeassistant.helpers.storage import Store
+from homeassistant.helpers.typing import ConfigType
+from homeassistant.loader import async_get_integration
 
 from .const import (
+    CARD_FILENAME,
+    CARD_URL_BASE,
     CONF_SHELF_CAPACITIES,
     DOMAIN,
     PLATFORMS,
-    SERVICE_ADD_ITEM,
-    SERVICE_MOVE_ITEM,
-    SERVICE_REMOVE_ITEM,
-    SERVICE_SEARCH_ITEMS,
 )
-from .storage import BeverageStore
+from .services import async_setup_services
+from .storage import (
+    STORAGE_VERSION,
+    BeverageCellarConfigEntry,
+    BeverageStore,
+    storage_key,
+)
+from .websocket import async_setup_websocket
 
-_LOGGER = logging.getLogger(__name__)
-
-type BeverageCellarConfigEntry = ConfigEntry
-
-
-def _get_runtime(hass: HomeAssistant, entry_id: str) -> dict[str, Any]:
-    """Return the runtime data for a configured cabinet."""
-    runtime = hass.data.get(DOMAIN, {}).get(entry_id)
-    if runtime is None:
-        raise HomeAssistantError(f"Unknown Beverage Cellar config entry: {entry_id}")
-    return runtime
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
-async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
-    """Register inventory services."""
-    entry_schema = {vol.Required("config_entry_id"): cv.string}
+def get_shelf_capacities(entry: ConfigEntry) -> list[int]:
+    """Return the current shelf capacities, top shelf first."""
+    return list(
+        entry.options.get(CONF_SHELF_CAPACITIES, entry.data[CONF_SHELF_CAPACITIES])
+    )
 
-    async def handle_add_item(call: ServiceCall) -> None:
-        runtime = _get_runtime(hass, call.data["config_entry_id"])
-        try:
-            await runtime["store"].async_add_item(
-                call.data["name"],
-                call.data["shelf"],
-                call.data["slot"],
-                call.data.get("notes", ""),
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Register services, websocket commands and the Lovelace card."""
+    async_setup_services(hass)
+    async_setup_websocket(hass)
+
+    integration = await async_get_integration(hass, DOMAIN)
+    await hass.http.async_register_static_paths(
+        [
+            StaticPathConfig(
+                CARD_URL_BASE,
+                str(Path(__file__).parent / "frontend"),
+                cache_headers=True,
             )
-        except ValueError as err:
-            raise HomeAssistantError(str(err)) from err
-        runtime["coordinator"].async_set_updated_data(runtime["store"].snapshot())
-
-    async def handle_move_item(call: ServiceCall) -> None:
-        runtime = _get_runtime(hass, call.data["config_entry_id"])
-        try:
-            await runtime["store"].async_move_item(
-                call.data["item_id"], call.data["shelf"], call.data["slot"]
-            )
-        except ValueError as err:
-            raise HomeAssistantError(str(err)) from err
-        runtime["coordinator"].async_set_updated_data(runtime["store"].snapshot())
-
-    async def handle_remove_item(call: ServiceCall) -> None:
-        runtime = _get_runtime(hass, call.data["config_entry_id"])
-        try:
-            await runtime["store"].async_remove_item(call.data["item_id"])
-        except ValueError as err:
-            raise HomeAssistantError(str(err)) from err
-        runtime["coordinator"].async_set_updated_data(runtime["store"].snapshot())
-
-    async def handle_search_items(call: ServiceCall) -> dict[str, Any]:
-        runtime = _get_runtime(hass, call.data["config_entry_id"])
-        return {
-            "items": runtime["store"].search(call.data.get("query", "")),
-            "shelf_capacities": list(runtime["store"].shelf_capacities),
-            "total_capacity": sum(runtime["store"].shelf_capacities),
-        }
-
-    hass.services.async_register(
-        DOMAIN,
-        SERVICE_ADD_ITEM,
-        handle_add_item,
-        schema=vol.Schema(
-            {
-                **entry_schema,
-                vol.Required("name"): cv.string,
-                vol.Required("shelf"): vol.All(vol.Coerce(int), vol.Range(min=1)),
-                vol.Required("slot"): vol.All(vol.Coerce(int), vol.Range(min=1)),
-                vol.Optional("notes", default=""): cv.string,
-            }
-        ),
+        ]
     )
-    hass.services.async_register(
-        DOMAIN,
-        SERVICE_MOVE_ITEM,
-        handle_move_item,
-        schema=vol.Schema(
-            {
-                **entry_schema,
-                vol.Required("item_id"): cv.string,
-                vol.Required("shelf"): vol.All(vol.Coerce(int), vol.Range(min=1)),
-                vol.Required("slot"): vol.All(vol.Coerce(int), vol.Range(min=1)),
-            }
-        ),
-    )
-    hass.services.async_register(
-        DOMAIN,
-        SERVICE_REMOVE_ITEM,
-        handle_remove_item,
-        schema=vol.Schema(
-            {**entry_schema, vol.Required("item_id"): cv.string}
-        ),
-    )
-    hass.services.async_register(
-        DOMAIN,
-        SERVICE_SEARCH_ITEMS,
-        handle_search_items,
-        schema=vol.Schema(
-            {**entry_schema, vol.Optional("query", default=""): cv.string}
-        ),
-        supports_response=SupportsResponse.ONLY,
-    )
+    add_extra_js_url(hass, f"{CARD_URL_BASE}/{CARD_FILENAME}?v={integration.version}")
     return True
 
 
@@ -131,34 +60,31 @@ async def async_setup_entry(
     hass: HomeAssistant, entry: BeverageCellarConfigEntry
 ) -> bool:
     """Set up a configured cabinet."""
-    store = BeverageStore(
-        hass, entry.entry_id, entry.data[CONF_SHELF_CAPACITIES]
-    )
+    store = BeverageStore(hass, entry.entry_id, get_shelf_capacities(entry))
     await store.async_load()
-
-    coordinator = DataUpdateCoordinator(
-        hass,
-        _LOGGER,
-        name=f"{DOMAIN}_{entry.entry_id}",
-        update_method=store.async_snapshot,
-    )
-    await coordinator.async_refresh()
-
-    hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {
-        "store": store,
-        "coordinator": coordinator,
-    }
+    entry.runtime_data = store
+    entry.async_on_unload(store.async_close)
+    entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
+
+
+async def _async_update_listener(
+    hass: HomeAssistant, entry: BeverageCellarConfigEntry
+) -> None:
+    """Reload the cabinet after its geometry changed."""
+    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_unload_entry(
     hass: HomeAssistant, entry: BeverageCellarConfigEntry
 ) -> bool:
     """Unload a cabinet."""
-    if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
-        return False
-    hass.data[DOMAIN].pop(entry.entry_id)
-    if not hass.data[DOMAIN]:
-        hass.data.pop(DOMAIN)
-    return True
+    return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+async def async_remove_entry(
+    hass: HomeAssistant, entry: BeverageCellarConfigEntry
+) -> None:
+    """Delete the inventory of a removed cabinet."""
+    await Store(hass, STORAGE_VERSION, storage_key(entry.entry_id)).async_remove()

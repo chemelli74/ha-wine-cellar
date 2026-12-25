@@ -3,23 +3,194 @@
     "step": {
       "user": {
         "title": "Configure a beverage cabinet",
-        "description": "Set the cabinet geometry. Shelf capacities are entered as comma-separated values, from top to bottom.",
+        "description": "Describe the cabinet layout: its shelves and how many positions each one has.",
         "data": {
           "cabinet_name": "Cabinet name",
           "shelf_count": "Number of shelves",
           "total_capacity": "Total capacity",
           "shelf_capacities": "Capacity of each shelf"
+        },
+        "data_description": {
+          "cabinet_name": "Shown as the device name and on the card.",
+          "shelf_count": "How many shelves the cabinet has.",
+          "total_capacity": "Number of positions in the whole cabinet. It must equal the sum of the shelf capacities.",
+          "shelf_capacities": "Positions on each shelf, separated by commas, from the top shelf down. Example: 8, 8, 6."
         }
       }
     },
     "error": {
-      "invalid_shelf_capacities": "Enter positive shelf capacities, separated by commas.",
+      "invalid_name": "Enter a name that contains at least one letter or digit.",
+      "invalid_shelf_capacities": "Enter whole numbers between 1 and 500, separated by commas.",
       "shelf_count_mismatch": "The number of capacities must match the number of shelves.",
       "capacity_mismatch": "The sum of shelf capacities must equal the total capacity."
     },
     "abort": {
-      "already_configured": "This cabinet is already configured.",
-      "not_supported": "Options are not available in this release."
+      "already_configured": "This cabinet is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Change the cabinet",
+        "description": "Items keep their shelf and position. A change that leaves an item without a position is refused.",
+        "data": {
+          "cabinet_name": "[%key:component::beverage_cellar::config::step::user::data::cabinet_name%]",
+          "shelf_count": "[%key:component::beverage_cellar::config::step::user::data::shelf_count%]",
+          "total_capacity": "[%key:component::beverage_cellar::config::step::user::data::total_capacity%]",
+          "shelf_capacities": "[%key:component::beverage_cellar::config::step::user::data::shelf_capacities%]"
+        },
+        "data_description": {
+          "cabinet_name": "[%key:component::beverage_cellar::config::step::user::data_description::cabinet_name%]",
+          "shelf_count": "[%key:component::beverage_cellar::config::step::user::data_description::shelf_count%]",
+          "total_capacity": "[%key:component::beverage_cellar::config::step::user::data_description::total_capacity%]",
+          "shelf_capacities": "[%key:component::beverage_cellar::config::step::user::data_description::shelf_capacities%]"
+        }
+      }
+    },
+    "error": {
+      "invalid_name": "[%key:component::beverage_cellar::config::error::invalid_name%]",
+      "invalid_shelf_capacities": "[%key:component::beverage_cellar::config::error::invalid_shelf_capacities%]",
+      "shelf_count_mismatch": "[%key:component::beverage_cellar::config::error::shelf_count_mismatch%]",
+      "capacity_mismatch": "[%key:component::beverage_cellar::config::error::capacity_mismatch%]",
+      "name_in_use": "Another cabinet already uses this name.",
+      "items_outside_geometry": "These items would have no position in the new layout. Move or remove them first: {items}"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "stored_items": {
+        "name": "Stored items"
+      },
+      "available_positions": {
+        "name": "Available positions"
+      }
+    }
+  },
+  "exceptions": {
+    "cabinet_not_found": {
+      "message": "No beverage cabinet with config entry ID {entry_id}."
+    },
+    "cabinet_not_loaded": {
+      "message": "The cabinet {name} is not loaded."
+    },
+    "invalid_shelf": {
+      "message": "Shelf {shelf} does not exist; the cabinet has {shelf_count} shelves."
+    },
+    "invalid_slot": {
+      "message": "Position {slot} does not exist on shelf {shelf}, which has {capacity} positions."
+    },
+    "position_occupied": {
+      "message": "Shelf {shelf}, position {slot} already holds {name}."
+    },
+    "item_not_found": {
+      "message": "No item with ID {item_id}."
+    },
+    "empty_name": {
+      "message": "The item name cannot be empty."
+    }
+  },
+  "services": {
+    "add_item": {
+      "name": "Add item",
+      "description": "Puts a non-alcoholic beverage in an empty cabinet position.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Cabinet",
+          "description": "The beverage cabinet to use."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name of the beverage."
+        },
+        "shelf": {
+          "name": "Shelf",
+          "description": "Shelf number, counted from the top, starting at 1."
+        },
+        "slot": {
+          "name": "Position",
+          "description": "Position on the shelf, counted from the left, starting at 1."
+        },
+        "notes": {
+          "name": "Notes",
+          "description": "Free-text notes, for example the expiry date."
+        }
+      }
+    },
+    "update_item": {
+      "name": "Update item",
+      "description": "Changes the name or notes of an item.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Cabinet",
+          "description": "The beverage cabinet to use."
+        },
+        "item_id": {
+          "name": "Item ID",
+          "description": "ID of the item, as returned by the search action."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name of the beverage."
+        },
+        "notes": {
+          "name": "Notes",
+          "description": "Free-text notes, for example the expiry date."
+        }
+      }
+    },
+    "move_item": {
+      "name": "Move item",
+      "description": "Moves an item to another position.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Cabinet",
+          "description": "The beverage cabinet to use."
+        },
+        "item_id": {
+          "name": "Item ID",
+          "description": "ID of the item, as returned by the search action."
+        },
+        "shelf": {
+          "name": "Shelf",
+          "description": "Shelf number, counted from the top, starting at 1."
+        },
+        "slot": {
+          "name": "Position",
+          "description": "Position on the shelf, counted from the left, starting at 1."
+        },
+        "swap": {
+          "name": "Swap",
+          "description": "If the target position is occupied, put that item in the moved item's old position."
+        }
+      }
+    },
+    "remove_item": {
+      "name": "Remove item",
+      "description": "Removes an item from the cabinet.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Cabinet",
+          "description": "The beverage cabinet to use."
+        },
+        "item_id": {
+          "name": "Item ID",
+          "description": "ID of the item, as returned by the search action."
+        }
+      }
+    },
+    "search_items": {
+      "name": "Search items",
+      "description": "Finds items by name or notes and returns their positions.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Cabinet",
+          "description": "The beverage cabinet to use."
+        },
+        "query": {
+          "name": "Search text",
+          "description": "Text to look for in names and notes. Leave empty to list everything."
+        }
+      }
     }
   }
 }

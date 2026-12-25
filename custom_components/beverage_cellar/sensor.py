@@ -1,82 +1,85 @@
 """Sensors for Beverage Cellar."""
 
-from __future__ import annotations
+from collections.abc import Callable
+from dataclasses import dataclass
 
-from homeassistant.components.sensor import SensorEntity
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.components.sensor import (
+    SensorEntity,
+    SensorEntityDescription,
+    SensorStateClass,
+)
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceInfo
-from homeassistant.helpers.entity_platform import AddEntitiesCallback
-from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .const import CONF_CABINET_NAME, DOMAIN
-from .storage import BeverageStore
+from .const import DOMAIN
+from .storage import BeverageCellarConfigEntry, BeverageStore
+
+PARALLEL_UPDATES = 0
+
+
+@dataclass(frozen=True, kw_only=True)
+class BeverageSensorEntityDescription(SensorEntityDescription):
+    """Describes a cabinet sensor."""
+
+    value_fn: Callable[[BeverageStore], int]
+
+
+SENSORS: tuple[BeverageSensorEntityDescription, ...] = (
+    BeverageSensorEntityDescription(
+        key="stored_items",
+        translation_key="stored_items",
+        native_unit_of_measurement="items",
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda store: store.occupied,
+    ),
+    BeverageSensorEntityDescription(
+        key="available_positions",
+        translation_key="available_positions",
+        native_unit_of_measurement="items",
+        state_class=SensorStateClass.MEASUREMENT,
+        value_fn=lambda store: store.available,
+    ),
+)
 
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: ConfigEntry,
-    async_add_entities: AddEntitiesCallback,
+    entry: BeverageCellarConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up cabinet sensors."""
-    runtime = hass.data[DOMAIN][entry.entry_id]
-    coordinator = runtime["coordinator"]
-    store: BeverageStore = runtime["store"]
-    device_info = DeviceInfo(
-        identifiers={(DOMAIN, entry.entry_id)},
-        name=entry.data[CONF_CABINET_NAME],
-        manufacturer="Generic",
-        model="Configurable beverage cabinet",
-    )
-    async_add_entities(
-        [
-            BeverageCountSensor(coordinator, device_info, entry.entry_id),
-            BeverageAvailableSensor(coordinator, device_info, entry.entry_id),
-        ]
-    )
+    async_add_entities(BeverageSensor(entry, description) for description in SENSORS)
 
 
-class BeverageBaseSensor(CoordinatorEntity, SensorEntity):
-    """Base class for cabinet inventory sensors."""
+class BeverageSensor(SensorEntity):
+    """Inventory counter of a cabinet."""
 
     _attr_has_entity_name = True
+    _attr_should_poll = False
+    entity_description: BeverageSensorEntityDescription
 
-    def __init__(self, coordinator, device_info: DeviceInfo, entry_id: str) -> None:
+    def __init__(
+        self,
+        entry: BeverageCellarConfigEntry,
+        description: BeverageSensorEntityDescription,
+    ) -> None:
         """Initialize the sensor."""
-        super().__init__(coordinator)
-        self._attr_device_info = device_info
-        self._entry_id = entry_id
+        self.entity_description = description
+        self._store = entry.runtime_data
+        self._attr_unique_id = f"{entry.entry_id}_{description.key}"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, entry.entry_id)},
+            name=entry.title,
+            manufacturer="Generic",
+            model="Configurable beverage cabinet",
+        )
 
-
-class BeverageCountSensor(BeverageBaseSensor):
-    """Number of stored items."""
-
-    _attr_name = "Stored items"
-    _attr_icon = "mdi:bottle-soda-outline"
-    _attr_native_unit_of_measurement = "items"
-
-    def __init__(self, coordinator, device_info: DeviceInfo, entry_id: str) -> None:
-        super().__init__(coordinator, device_info, entry_id)
-        self._attr_unique_id = f"{entry_id}_stored_items"
+    async def async_added_to_hass(self) -> None:
+        """Follow inventory changes."""
+        self.async_on_remove(self._store.async_add_listener(self.async_write_ha_state))
 
     @property
     def native_value(self) -> int:
-        """Return the number of stored items."""
-        return self.coordinator.data["occupied"]
-
-
-class BeverageAvailableSensor(BeverageBaseSensor):
-    """Number of available positions."""
-
-    _attr_name = "Available positions"
-    _attr_icon = "mdi:archive-check-outline"
-    _attr_native_unit_of_measurement = "items"
-
-    def __init__(self, coordinator, device_info: DeviceInfo, entry_id: str) -> None:
-        super().__init__(coordinator, device_info, entry_id)
-        self._attr_unique_id = f"{entry_id}_available_positions"
-
-    @property
-    def native_value(self) -> int:
-        """Return the number of free positions."""
-        return self.coordinator.data["available"]
+        """Return the counter."""
+        return self.entity_description.value_fn(self._store)
